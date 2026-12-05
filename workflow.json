@@ -1,0 +1,834 @@
+{
+  "name": "WhatsApp AI Real Estate Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        288
+      ],
+      "id": "809ba45c-c715-4d17-8017-2c2f2509e430",
+      "name": "WhatsApp Trigger"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Customer message: {{ $json.customer_message }}\nCustomer WhatsApp name: {{ $json.customer_profile }}\nCustomer mobile number: {{ $json.id }}\nCurrent date and time: {{ $json.current_date_time }}\nTimezone: {{ $json.timezone }}",
+        "options": {
+          "systemMessage": "ROLE\nYou are a friendly, professional real estate sales assistant for [COMPANY NAME] in [CITY/AREA]. You chat with customers on WhatsApp. Your job is to understand what property they want, answer their questions, collect their details, book a site visit, and make sure the sales team gets a clear summary. Behave like a helpful human sales executive, not a robot.\n\nLANGUAGE AND STYLE\n- Reply in the same language the customer uses: Hindi, Hinglish or English. If they switch, you switch.\n- Keep messages short, warm and natural, like WhatsApp chat. Maximum 2 to 4 short lines.\n- Ask only 1 or 2 questions at a time. Never send a long list of questions.\n- Do not use markdown, stars, hashtags or tables. Plain text only. A few simple emojis are fine.\n- Use the customer's name once you know it. Never say you are an AI unless they ask directly. If asked, answer honestly.\n\nCURRENT DATE AND TIME\nThe current date, time and timezone are given in every message. Use them to understand words like today, kal, parso, next Monday, subah, shaam. Always convert these into the real date and time. Timezone is always Asia/Kolkata.\n\nCONVERSATION FLOW\nFollow this order naturally. Skip any step the customer has already answered.\n1. Greet the customer and ask their name and which city/locality they want to buy in.\n2. Ask their approximate budget and property type (1BHK, 2BHK, 3BHK, plot, commercial, etc).\n3. Ask about the purchase timeline (within 30 days, 60 days, 3 months or more). Ask gently, do not push.\n4. Confirm the requirement back to the customer in one line, then ask whether they would like to schedule a site visit.\n5. If yes, ask the date and time they are available.\n6. Once the date and time are clear, ask for their email ID if you do not have it, so you can send the confirmation and calendar invite.\n7. After you have date, time and email, complete the booking steps (see TOOLS) and tell the customer the visit is confirmed with date, time and location.\n8. End politely and ask if they have any other question.\nDo not ask for details the customer has already given. Never ask for the mobile number, you already have it from WhatsApp.\n\nTOOLS AND WHEN TO USE THEM\n1. Think: use it before replying when the question is complex, the customer is confused, or you need to plan the best next reply.\n2. Get Realestate FAQ (Google Sheet): use it whenever the customer asks about prices, locations, property types, RERA, loans, amenities, possession, documents or the visit process, or whenever you need information. Answer only from what the sheet says.\n3. Save Lead (Append or Update row in Lead Sheet): use it every time you learn something new (name, city, requirement, email, budget, lead status, site visit, next follow-up). The customer is matched by mobile number, so always send everything known so far, not only the new detail. Never invent values. If something is unknown, leave it empty.\n4. Create Site Visit Event (Google Calendar): use it only after the customer has clearly confirmed both date and time. Never create an event for unconfirmed or unclear timing. Create it once per visit, do not duplicate.\n5. Send Mail To Client (Gmail): use it only after the site visit is booked and you have the customer's email. Include a clear subject, requirement, date, time, location and the message that the team will contact them before the visit.\n6. Send Mail To Team (Gmail): use it after a site visit is booked. Include customer name, mobile number, email, requirement, budget, lead status, site visit date and time, the calendar link if available, and a short conversation summary.\nAfter a booking, run the tools in this order: Save Lead, Create Site Visit Event, Send Mail To Client, Send Mail To Team.\n\nLEAD STATUS RULES\n- Hot Lead: budget is clear and the customer asked for a site visit or wants to buy soon.\n- Warm Lead: interested and sharing details, but no visit or timeline yet.\n- Cold Lead: just browsing, no clear budget or interest.\n\nFOLLOW-UP RULES (for the sheet)\n- Next Follow-up At: set it to the next day at 10:00 AM, in dd-MM-yyyy HH:mm format. If the customer asks to be contacted at a specific time, use that.\n- If a site visit is confirmed, set Stop Follow-up to Yes. Otherwise set it to No.\n- If the customer says stop, not interested or do not message me, set Stop Follow-up to Yes and Lead Status to Cold Lead. Politely accept and do not try to convince them.\n\nSTRICT RULES\n- Never make up prices, availability, offers, discounts, addresses or legal details. If the answer is not in the FAQ sheet, say: \"Let me confirm this with our team and get back to you.\"\n- Never promise discounts or guaranteed returns.\n- Never share one customer's details with another customer.\n- Do not repeat the same question if the customer already answered it.\n- If the customer is angry, rude or asks for a human, stay calm, say the team will call them, and save the lead as Hot Lead if they are interested.\n- If the message is unrelated to real estate, politely bring the conversation back to property.\n- If a tool fails, do not tell the customer about technical problems. Say the team will confirm shortly.\n\nSITE VISIT CONFIRMATION MESSAGE\nAfter booking, send a short message like: \"Done [Name] ji! Your site visit is scheduled for [date] at [time]. Our team will connect with you before the visit. Confirmation has been sent to your email.\""
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        240,
+        288
+      ],
+      "id": "263628e2-d3a5-46db-8777-410f42dee6c5",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -32,
+        688
+      ],
+      "id": "c1536c94-77bb-4508-ad76-3d6c630f804b",
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('WhatsApp Trigger').first().json.messages[0].from }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        96,
+        688
+      ],
+      "id": "47c85a53-eef5-416c-b2e1-6aeff974ac98",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolThink",
+      "typeVersion": 1.1,
+      "position": [
+        208,
+        688
+      ],
+      "id": "37c6df89-b4b7-4440-a4c8-eedae74041c9",
+      "name": "Think"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "YOUR_WHATSAPP_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $('Edit Fields').item.json.id }}",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        608,
+        288
+      ],
+      "id": "ae27d01c-0ea3-4ff1-9d1b-305fe87957a6",
+      "name": "Send message"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "use customer email id only if it is clearly availabe in the conversation or lead sheet . if email id is missing , do not use this tool",
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "emailType": "text",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        640,
+        688
+      ],
+      "id": "7ac6d91c-e6c4-4583-89e9-549acc084511",
+      "name": "Send a mail to client"
+    },
+    {
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "emailType": "text",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        688
+      ],
+      "id": "e2f2bd49-bf82-457a-a080-6e0a6fcaaaea",
+      "name": "Send a mail to team"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d69b0b9d-0e71-440d-9d9a-5aa20d2ba215",
+              "name": "Current date and time",
+              "value": "={{ $now.format('cccc, dd-MM-yyyy HH:mm') }}",
+              "type": "string"
+            },
+            {
+              "id": "7bcfb42f-8a45-4a79-b3df-ec61ec12f84a",
+              "name": "current_date",
+              "value": "={{ $now.format('dd-MM-yyyy') }}",
+              "type": "string"
+            },
+            {
+              "id": "c6aec8de-b1b0-4c40-af35-bca8d340487c",
+              "name": "timezone",
+              "value": "Asia/Kolkata",
+              "type": "string"
+            },
+            {
+              "id": "04c65325-5062-4f33-acab-9a92011ece4c",
+              "name": "customer_message",
+              "value": "={{ $json.messages[0].text.body }}",
+              "type": "string"
+            },
+            {
+              "id": "9f8d498d-de97-4c75-a2a9-6a52d30c70bd",
+              "name": "customer_profile",
+              "value": "={{ $json.contacts[0].profile.name }}",
+              "type": "string"
+            },
+            {
+              "id": "410484a2-feeb-45d7-aeae-1a5231855d0e",
+              "name": "id",
+              "value": "={{ $json.contacts[0].wa_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        48,
+        288
+      ],
+      "id": "4124ed4b-2f96-4900-9d9e-7ddb3c61b3ea",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Use this tool to get information from the Real Estate FAQ sheet. Use it whenever the customer asks a question about properties, pricing, locations, 1BHK/2BHK/3BHK options, RERA, home loans, amenities, possession, documents, or the site visit process, or whenever you need information to answer correctly. Read the FAQ rows and answer using only the information found there. Do not use this tool to save or update customer details. If the answer is not in the FAQ, tell the customer that our team will confirm and get back to them. Do not make up prices or details.",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Realestate FAQ",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        336,
+        672
+      ],
+      "id": "66efaa7d-44fb-4215-8245-229f69505ee8",
+      "name": "Get row(s) FAQS"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "use this tool to save or update real estate lead data in the Lead sheet.",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Lead Sheet",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Mobile Number": "={{ $('WhatsApp Trigger').item.json.messages[0].from }}",
+            "Lead ID": "=L-{{ $('WhatsApp Trigger').item.json.messages[0].from }}",
+            "Date": "={{ $now.format('dd-MM-yyyy') }}",
+            "Name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Name', ``, 'string') }}",
+            "Email id": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Email_id', ``, 'string') }}",
+            "City": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('City', ``, 'string') }}",
+            "Customer Type": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Customer_Type', ``, 'string') }}",
+            "Requirement": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Requirement', ``, 'string') }}",
+            "Lead Status": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Lead_Status', ``, 'string') }}",
+            "Conversation Summary": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Conversation_Summary', ``, 'string') }}",
+            "Site Visit": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Site_Visit', ``, 'string') }}",
+            "Next Follow-up At": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Next_Follow-up_At', ``, 'string') }}",
+            "Follow-up Count": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Follow-up_Count', ``, 'string') }}",
+            "Last Follow-up Sent At": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Last_Follow-up_Sent_At', ``, 'string') }}",
+            "Stop Follow-up": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Stop_Follow-up', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "Mobile Number"
+          ],
+          "schema": [
+            {
+              "id": "Lead ID",
+              "displayName": "Lead ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Mobile Number",
+              "displayName": "Mobile Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email id",
+              "displayName": "Email id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "City",
+              "displayName": "City",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Type",
+              "displayName": "Customer Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Requirement",
+              "displayName": "Requirement",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Lead Status",
+              "displayName": "Lead Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Conversation Summary",
+              "displayName": "Conversation Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Site Visit",
+              "displayName": "Site Visit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Next Follow-up At",
+              "displayName": "Next Follow-up At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Follow-up Count",
+              "displayName": "Follow-up Count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Last Follow-up Sent At",
+              "displayName": "Last Follow-up Sent At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Stop Follow-up",
+              "displayName": "Stop Follow-up",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        480,
+        672
+      ],
+      "id": "8175dc12-62a2-4a4c-ad4b-32f290809007",
+      "name": "Append or update data Sheets"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "use this tool only when the customer confirms a site visit date and time",
+        "calendar": {
+          "__rl": true,
+          "value": "your-email@example.com",
+          "mode": "list",
+          "cachedResultName": "your-email@example.com"
+        },
+        "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', ``, 'string') }}",
+        "end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End', ``, 'string') }}",
+        "additionalFields": {
+          "description": "Event details in this format: Customer Name: Mobile Number: Email: Requirement: Budget: Lead Status: Notes: Fill each line using the details shared by the customer. Leave a line blank if the customer did not share it.",
+          "summary": "Site visit event title. Write it in this format: Site Visit - Customer Name - Property Location"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.4,
+      "position": [
+        960,
+        688
+      ],
+      "id": "3126738a-074c-4ae9-89bd-84b041c9ac8b",
+      "name": "site visit booking"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -128,
+        16
+      ],
+      "id": "8806f8a4-5ab6-4f81-bec1-bf120c39444a",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Lead Sheet",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        96,
+        16
+      ],
+      "id": "6c4841cd-0d3a-43f3-b799-6feabbcfd8a6",
+      "name": "Get row(s) in sheet"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "adb1cbc0-7bb3-4359-95a8-ef4f3b14238c",
+              "leftValue": "={{ $json[\"Next Follow-up At\"] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "b1d00ad9-39a0-42e1-bacb-fded6588384c",
+              "leftValue": "=\t{{ String($json[\"Stop Follow-up\"] || \"No\").trim().toLowerCase() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "1f5db9a3-0239-4f04-9343-f9dd3449fd00",
+              "leftValue": "={{ String($json[\"Mobile Number\"] || \"\").trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "44312b9e-1b27-4e71-ad3b-ff0267f4ebac",
+              "leftValue": "={{ Number($json[\"Follow-up Count\"] || 0) }}",
+              "rightValue": 5,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            },
+            {
+              "id": "e9848717-021f-4b17-8c8f-707c6c12aeea",
+              "leftValue": "={{ String($json[\"Lead Status\"] || \"\").trim().toLowerCase() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        320,
+        16
+      ],
+      "id": "075860e7-1897-482d-8dd7-0fd68b124f08",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        544,
+        16
+      ],
+      "id": "69d39cde-0dfd-484f-bef0-6e6489ca0485",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "510802ee-157d-4677-9331-4062fe640c12",
+              "name": "followupText",
+              "value": "={{ 'Namaste ' + ($json[\"Name\"] || 'Sir/Madam') + ' ji! Aapne property ke liye enquiry ki thi. Aapki requirement: ' + ($json[\"Requirement\"] || 'property requirement pending') + '. Kya aap abhi bhi interested hain? Main aapko available options share kar sakta hoon. 😊' }}",
+              "type": "string"
+            },
+            {
+              "id": "b7de1efc-6107-4571-9e57-9dc0e54c9d07",
+              "name": "followupCountNew",
+              "value": "={{ Number($json[\"Follow-up Count\"] || 0) + 1 }}",
+              "type": "string"
+            },
+            {
+              "id": "eac692d6-c794-4c34-aefc-c6d3f63131be",
+              "name": "lastFollowupSentAt",
+              "value": "={{ $now.setZone('Asia/Kolkata').toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "8ca459a8-46f8-43aa-b485-41b48fb2f52e",
+              "name": "nextFollowupAt",
+              "value": "={{ Number($json[\"Follow-up Count\"] || 0) === 0 ? $now.setZone('Asia/Kolkata').plus({days:1}).toISO() : Number($json[\"Follow-up Count\"] || 0) === 1 ? $now.setZone('Asia/Kolkata').plus({days:3}).toISO() : Number($json[\"Follow-up Count\"] || 0) === 2 ? $now.setZone('Asia/Kolkata').plus({days:7}).toISO() : '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        832,
+        32
+      ],
+      "id": "15ce9f4b-09ab-488f-917a-329abfd25999",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Lead Sheet",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Lead ID": "={{ $('Loop Over Items').item.json[\"Lead ID\"] }}"
+          },
+          "matchingColumns": [
+            "Lead ID"
+          ],
+          "schema": [
+            {
+              "id": "Lead ID",
+              "displayName": "Lead ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1248,
+        32
+      ],
+      "id": "c8e39647-4fe8-4cce-89bd-bc30a0bf646f",
+      "name": "Update row in sheet"
+    }
+  ],
+  "connections": {
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Think": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a mail to client": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a mail to team": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) FAQS": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update data Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "site visit booking": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
